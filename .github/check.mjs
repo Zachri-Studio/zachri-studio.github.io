@@ -66,10 +66,12 @@ let checked = 0;
 for (const file of sources) {
   const rel = relative(ROOT, file);
   const text = readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "");
-  const urls = [
+  const urls = new Set([
     ...[...text.matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/gi)].map((m) => m[1]),
     ...(file.endsWith(".md") ? [...text.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => m[1]) : []),
-  ];
+    // Absolute URLs anywhere else: plain text in Markdown, meta content="", JSON-LD
+    ...[...text.matchAll(/https?:\/\/[^\s"'<>()\[\]{}`]+/gi)].map((m) => m[0].replace(/[.,;:!?*_]+$/, "")),
+  ]);
   // Page URL: /privacy.md is served at /privacy, /index.html at /
   const pageUrl = new URL(rel.replace(/(^|\/)index\.html$/, "$1").replace(/\.(md|html)$/, ""), base);
   for (const url of urls) {
